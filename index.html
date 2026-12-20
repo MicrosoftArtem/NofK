@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Бурятско-русский переводчик</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #fff;
+            margin-bottom: 8px;
+            font-size: 1.8rem;
+        }
+        .subtitle {
+            text-align: center;
+            color: rgba(255,255,255,0.8);
+            margin-bottom: 24px;
+            font-size: 0.95rem;
+        }
+        .card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .lang-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .lang-badge {
+            background: #e8f0fe;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-weight: 600;
+            color: #1a56db;
+        }
+        .swap-btn {
+            background: #1a56db;
+            color: #fff;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            font-size: 1.3rem;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .swap-btn:hover { transform: rotate(180deg); }
+        .translate-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        @media (max-width: 700px) {
+            .translate-grid { grid-template-columns: 1fr; }
+        }
+        .panel {
+            display: flex;
+            flex-direction: column;
+        }
+        .panel label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 6px;
+        }
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1rem;
+            resize: vertical;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #1a56db;
+        }
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-primary {
+            background: #1a56db;
+            color: #fff;
+        }
+        .btn-primary:hover { background: #1447b8; }
+        .btn-voice {
+            background: #059669;
+            color: #fff;
+        }
+        .btn-voice:hover { background: #047857; }
+        .btn-voice.listening {
+            background: #dc2626;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        .btn-secondary {
+            background: #f3f4f6;
+            color: #333;
+        }
+        .btn-secondary:hover { background: #e5e7eb; }
+        .status {
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #666;
+            min-height: 20px;
+        }
+        .alphabet-section h2 {
+            font-size: 1.2rem;
+            margin-bottom: 12px;
+            color: #1e3c72;
+        }
+        .alphabet-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .letter {
+            background: #f0f4ff;
+            border: 1px solid #d0d9f0;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1e3c72;
+            cursor: pointer;
+            transition: all 0.15s;
+            min-width: 48px;
+            text-align: center;
+        }
+        .letter:hover {
+            background: #1a56db;
+            color: #fff;
+            transform: translateY(-2px);
+        }
+        .letter.vowel {
+            background: #fef3c7;
+            border-color: #f59e0b;
+        }
+        .letter.vowel:hover {
+            background: #d97706;
+            color: #fff;
+        }
+        .legend {
+            margin-top: 12px;
+            font-size: 0.8rem;
+            color: #888;
+            display: flex;
+            gap: 20px;
+        }
+        .legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+        .dot.vowel { background: #fef3c7; border: 1px solid #f59e0b; }
+        .dot.cons { background: #f0f4ff; border: 1px solid #d0d9f0; }
+        .note {
+            background: #fffbeb;
+            border-left: 4px solid #f59e0b;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: #92400e;
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🇧🇺 Бурятско-русский переводчик</h1>
+    <p class="subtitle">Буряад хэлэн — Русский язык · Голосовой ввод · Полный алфавит</p>
+
+    <!-- 翻译区域 -->
+    <div class="card">
+        <div class="lang-row">
+            <span class="lang-badge" id="langFrom">Бурятский</span>
+            <button class="swap-btn" id="swapBtn" title="Поменять языки">⇄</button>
+            <span class="lang-badge" id="langTo">Русский</span>
+        </div>
+
+        <div class="translate-grid">
+            <div class="panel">
+                <label>Исходный текст</label>
+                <textarea id="sourceText" placeholder="Введите текст или используйте голосовой ввод..."></textarea>
+                <div class="btn-row">
+                    <button class="btn-voice" id="voiceBtn">🎤 Голосовой ввод</button>
+                    <button class="btn-secondary" id="clearBtn">Очистить</button>
+                </div>
+                <div class="status" id="voiceStatus"></div>
+            </div>
+            <div class="panel">
+                <label>Перевод</label>
+                <textarea id="targetText" placeholder="Результат перевода..." readonly></textarea>
+                <div class="btn-row">
+                    <button class="btn-primary" id="translateBtn">Перевести</button>
+                    <button class="btn-secondary" id="speakBtn">🔊 Озвучить</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="note">
+            ⚠️ Демо-режим: используется локальный словарь. Для полноценного перевода подключите API Яндекс.Переводчика (поддерживает бурятский язык).
+        </div>
+    </div>
+
+    <!-- 字母表区域 -->
+    <div class="card alphabet-section">
+        <h2>📖 Бурятский алфавит — 36 букв</h2>
+        <div class="alphabet-grid" id="alphabetGrid"></div>
+        <div class="legend">
+            <span><span class="dot vowel"></span> Гласные (12)</span>
+            <span><span class="dot cons"></span> Согласные (22) + ъ ь</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==================== 1. БУРЯТСКИЙ АЛФАВИТ (36 букв) ====================
+    const BURYAT_ALPHABET = [
+        { letter: 'Аа', vowel: true },  { letter: 'Бб', vowel: false },
+        { letter: 'Вв', vowel: false }, { letter: 'Гг', vowel: false },
+        { letter: 'Дд', vowel: false }, { letter: 'Ее', vowel: true },
+        { letter: 'Ёё', vowel: true },  { letter: 'Жж', vowel: false },
+        { letter: 'Зз', vowel: false }, { letter: 'Ии', vowel: true },
+        { letter: 'Йй', vowel: false }, { letter: 'Кк', vowel: false },
+        { letter: 'Лл', vowel: false }, { letter: 'Мм', vowel: false },
+        { letter: 'Нн', vowel: false }, { letter: 'Оо', vowel: true },
+        { letter: 'Өө', vowel: true },  { letter: 'Пп', vowel: false },
+        { letter: 'Рр', vowel: false }, { letter: 'Сс', vowel: false },
+        { letter: 'Тт', vowel: false }, { letter: 'Уу', vowel: true },
+        { letter: 'Үү', vowel: true },  { letter: 'Фф', vowel: false },
+        { letter: 'Хх', vowel: false }, { letter: 'Һһ', vowel: false },
+        { letter: 'Цц', vowel: false }, { letter: 'Чч', vowel: false },
+        { letter: 'Шш', vowel: false }, { letter: 'Щщ', vowel: false },
+        { letter: 'Ъъ', vowel: false }, { letter: 'Ыы', vowel: true },
+        { letter: 'Ьь', vowel: false }, { letter: 'Ээ', vowel: true },
+        { letter: 'Юю', vowel: true },  { letter: 'Яя', vowel: true }
+    ];
+
+    // 渲染字母表
+    const alphabetGrid = document.getElementById('alphabetGrid');
+    BURYAT_ALPHABET.forEach(item => {
+        const span = document.createElement('span');
+        span.className = 'letter' + (item.vowel ? ' vowel' : '');
+        span.textContent = item.letter;
+        span.title = item.vowel ? 'Гласная' : 'Согласная';
+        span.addEventListener('click', () => {
+            const source = document.getElementById('sourceText');
+            source.value += item.letter[0]; // 插入小写字母
+            source.focus();
+        });
+        alphabetGrid.appendChild(span);
+    });
+
+    // ==================== 2. ЛОКАЛЬНЫЙ СЛОВАРЬ (демо) ====================
+    const DICT = {
+        // Бурятский -> Русский
+        'сайн': 'здравствуйте',
+        'сайн байна': 'здравствуйте',
+        'баяртай': 'до свидания',
+        'баярлалаа': 'спасибо',
+        'үшөө': 'ещё',
+        'һайн': 'хорошо',
+        'муу': 'плохо',
+        'би': 'я',
+        'ши': 'ты',
+        'тэрэ': 'он/она',
+        'ном': 'книга',
+        'һургуули': 'школа',
+        'багша': 'учитель',
+        'эхэ': 'мама',
+        'аба': 'папа',
+        'аханэр': 'братья',
+        'эгэшэ': 'сестра',
+        'хүн': 'человек',
+        'газар': 'земля',
+        'тэнгэри': 'небо',
+        'һара': 'луна',
+        'наран': 'солнце',
+        'одон': 'звезда',
+        'уһан': 'вода',
+        'гал': 'огонь',
+        'модон': 'дерево',
+        'сэсэг': 'цветок',
+        'морин': 'лошадь',
+        'хонин': 'овца',
+        'үхэр': 'корова',
+        'нохой': 'собака',
+        'миисгэй': 'кошка',
+        'шубуун': 'птица',
+        'загаһан': 'рыба',
+        'талх': 'хлеб',
+        'һүн': 'молоко',
+        'махан': 'мясо',
+        'үндэгэн': 'яйцо',
+        'сахар': 'сахар',
+        'тоһон': 'масло',
+        'будаа': 'рис',
+        'һайхан': 'красивый',
+        'томо': 'большой',
+        'бага': 'маленький',
+        'ута': 'длинный',
+        'богони': 'короткий',
+        'халуун': 'горячий',
+        'хүйтэн': 'холодный',
+        'шинэ': 'новый',
+        'хуушан': 'старый',
+        'хурдан': 'быстрый',
+        'удаан': 'медленный',
+        'өндэр': 'высокий',
+        'набтар': 'низкий',
+        'алтан': 'золото',
+        'мүнгэн': 'серебро',
+        'төмөр': 'железо',
+        'чулуун': 'камень',
+        'элһэн': 'песок',
+        'шороон': 'земля',
+        'үбһэн': 'трава',
+        'набшаһан': 'лист',
+        'үндэһэн': 'корень',
+        'һалхин': 'ветер',
+        'бороо': 'дождь',
+        'саһан': 'снег',
+        'мүльһэн': 'лёд',
+        'үүлэн': 'облако',
+        'манан': 'туман',
+        'дулаан': 'тепло',
+        'хүйтэн': 'холодно',
+        'сайхан': 'красиво',
+        'һайн байна': 'хорошо',
+        'муу байна': 'плохо',
+        'баярлалаа': 'спасибо',
+        'уучлаарай': 'извините',
+        'тиимэ': 'да',
+        'үгы': 'нет',
+        'юун': 'что',
+        'хэн': 'кто',
+        'хаана': 'где',
+        'хэзээ': 'когда',
+        'яагаад': 'почему',
+        'ямар': 'какой',
+        'хэды': 'сколько',
+        'мэндэ': 'здравствуйте',
+        'мэндэшэлэл': 'приветствие',
+        'түрэл': 'родной',
+        'хэлэн': 'язык',
+        'хэлэ': 'говорить',
+        'унша': 'читать',
+        'бэшэ': 'писать',
+        'һура': 'учиться',
+        'багша': 'учитель',
+        'һурагша': 'ученик',
+        'айл': 'семья',
+        'гэр': 'дом',
+        'хото': 'город',
+        'һуурин': 'село',
+        'зам': 'дорога',
+        'гүүр': 'мост',
+        'машина': 'машина',
+        'онгосо': 'лодка',
+        'нидхэ': 'самолёт',
+        'галтэ': 'поезд',
+        'велосипед': 'велосипед',
+        'хэрэг': 'дело',
+        'ажал': 'работа',
+        'амрал': 'отдых',
+        'наадан': 'игра',
+        'дуун': 'песня',
+        'хатар': 'танец',
+        'зураг': 'картина',
+        'кино': 'кино',
+        'театр': 'театр',
+        'музей': 'музей',
+        'библиотека': 'библиотека',
+        'эмнэлгэ': 'больница',
+        'аптека': 'аптека',
+        'магазин': 'магазин',
+        'банк': 'банк',
+        'почта': 'почта',
+        'вокзал': 'вокзал',
+        'аэропорт': 'аэропорт',
+        'зогсоол': 'остановка',
+        'такси': 'такси',
+        'автобус': 'автобус',
+        'троллейбус': 'троллейбус',
+        'трамвай': 'трамвай',
+        'метро': 'метро',
+        'поезд': 'поезд',
+        'самолёт': 'самолёт',
+        'корабль': 'корабль',
+        'велосипед': 'велосипед',
+        // Русский -> Бурятский (обратный)
+        'здравствуйте': 'сайн байна',
+        'до свидания': 'баяртай',
+        'спасибо': 'баярлалаа',
+        'извините': 'уучлаарай',
+        'да': 'тиимэ',
+        'нет': 'үгы',
+        'я': 'би',
+        'ты': 'ши',
+        'он': 'тэрэ',
+        'она': 'тэрэ',
+        'книга': 'ном',
+        'школа': 'һургуули',
+        'учитель': 'багша',
+        'мама': 'эхэ',
+        'папа': 'аба',
+        'сестра': 'эгэшэ',
+        'брат': 'аханэр',
+        'человек': 'хүн',
+        'земля': 'газар',
+        'небо': 'тэнгэри',
+        'луна': 'һара',
+        'солнце': 'наран',
+        'звезда': 'одон',
+        'вода': 'уһан',
+        'огонь': 'гал',
+        'дерево': 'модон',
+        'цветок': 'сэсэг',
+        'лошадь': 'морин',
+        'овца': 'хонин',
+        'корова': 'үхэр',
+        'собака': 'нохой',
+        'кошка': 'миисгэй',
+        'птица': 'шубуун',
+        'рыба': 'загаһан',
+        'хлеб': 'талх',
+        'молоко': 'һүн',
+        'мясо': 'махан',
+        'яйцо': 'үндэгэн',
+        'сахар': 'сахар',
+        'масло': 'тоһон',
+        'рис': 'будаа',
+        'красивый': 'һайхан',
+        'большой': 'томо',
+        'маленький': 'бага',
+        'длинный': 'ута',
+        'короткий': 'богони',
+        'горячий': 'халуун',
+        'холодный': 'хүйтэн',
+        'новый': 'шинэ',
+        'старый': 'хуушан',
+        'быстрый': 'хурдан',
+        'медленный': 'удаан',
+        'высокий': 'өндэр',
+        'низкий': 'набтар',
+        'золото': 'алтан',
+        'серебро': 'мүнгэн',
+        'железо': 'төмөр',
+        'камень': 'чулуун',
+        'песок': 'элһэн',
+        'трава': 'үбһэн',
+        'лист': 'набшаһан',
+        'корень': 'үндэһэн',
+        'ветер': 'һалхин',
+        'дождь': 'бороо',
+        'снег': 'саһан',
+        'лёд': 'мүльһэн',
+        'облако': 'үүлэн',
+        'туман': 'манан',
+        'тепло': 'дулаан',
+        'холодно': 'хүйтэн',
+        'хорошо': 'һайн',
+        'плохо': 'муу',
+        'что': 'юун',
+        'кто': 'хэн',
+        'где': 'хаана',
+        'когда': 'хэзээ',
+        'почему': 'яагаад',
+        'какой': 'ямар',
+        'сколько': 'хэды',
+        'язык': 'хэлэн',
+        'говорить': 'хэлэ',
+        'читать': 'унша',
+        'писать': 'бэшэ',
+        'учиться': 'һура',
+        'ученик': 'һурагша',
+        'семья': 'айл',
+        'дом': 'гэр',
+        'город': 'хото',
+        'село': 'һуурин',
+        'дорога': 'зам',
+        'мост': 'гүүр',
+        'машина': 'машина',
+        'лодка': 'онгосо',
+        'самолёт': 'нидхэ',
+        'поезд': 'галтэ',
+        'велосипед': 'велосипед',
+        'дело': 'хэрэг',
+        'работа': 'ажал',
+        'отдых': 'амрал',
+        'игра': 'наадан',
+        'песня': 'дуун',
+        'танец': 'хатар',
+        'картина': 'зураг',
+        'кино': 'кино',
+        'театр': 'театр',
+        'музей': 'музей',
+        'библиотека': 'библиотека',
+        'больница': 'эмнэлгэ',
+        'аптека': 'аптека',
+        'магазин': 'магазин',
+        'банк': 'банк',
+        'почта': 'почта',
+        'вокзал': 'вокзал',
+        'аэропорт': 'аэропорт',
+        'остановка': 'зогсоол',
+        'такси': 'такси',
+        'автобус': 'автобус',
+        'троллейбус': 'троллейбус',
+        'трамвай': 'трамвай',
+        'метро': 'метро'
+    };
+
+    // ==================== 3. ЛОГИКА ПЕРЕВОДА ====================
+    let currentFrom = 'buryat'; // 'buryat' или 'russian'
+
+    const sourceText = document.getElementById('sourceText');
+    const targetText = document.getElementById('targetText');
+    const langFrom = document.getElementById('langFrom');
+    const langTo = document.getElementById('langTo');
+    const swapBtn = document.getElementById('swapBtn');
+    const translateBtn = document.getElementById('translateBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const speakBtn = document.getElementById('speakBtn');
+    const voiceBtn = document.getElementById('voiceBtn');
+    const voiceStatus = document.getElementById('voiceStatus');
+
+    function translate() {
+        const text = sourceText.value.trim();
+        if (!text) {
+            targetText.value = '';
+            return;
+        }
+
+        // Простой пословный перевод по словарю
+        const words = text.toLowerCase().split(/\s+/);
+        const translated = words.map(w => {
+            const clean = w.replace(/[.,!?;:]/g, '');
+            const punct = w.slice(clean.length);
+            const found = DICT[clean];
+            return (found || clean) + punct;
+        });
+
+        targetText.value = translated.join(' ');
+    }
+
+    translateBtn.addEventListener('click', translate);
+
+    // Автоперевод при вводе (с задержкой)
+    let debounceTimer;
+    sourceText.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(translate, 400);
+    });
+
+    clearBtn.addEventListener('click', () => {
+        sourceText.value = '';
+        targetText.value = '';
+        voiceStatus.textContent = '';
+    });
+
+    // Поменять языки
+    swapBtn.addEventListener('click', () => {
+        if (currentFrom === 'buryat') {
+            currentFrom = 'russian';
+            langFrom.textContent = 'Русский';
+            langTo.textContent = 'Бурятский';
+            sourceText.placeholder = 'Введите русский текст...';
+            targetText.placeholder = 'Перевод на бурятский...';
+        } else {
+            currentFrom = 'buryat';
+            langFrom.textContent = 'Бурятский';
+            langTo.textContent = 'Русский';
+            sourceText.placeholder = 'Введите бурятский текст...';
+            targetText.placeholder = 'Перевод на русский...';
+        }
+        // Обменять содержимое
+        const temp = sourceText.value;
+        sourceText.value = targetText.value;
+        targetText.value = temp;
+        translate();
+    });
+
+    // ==================== 4. ГОЛОСОВОЙ ВВОД (Web Speech API) ====================
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+        voiceBtn.disabled = true;
+        voiceBtn.textContent = '🎤 Голосовой ввод не поддерживается';
+        voiceStatus.textContent = 'Ваш браузер не поддерживает Web Speech API. Используйте Chrome или Edge.';
+    } else {
+        const recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        let isListening = false;
+
+        voiceBtn.addEventListener('click', () => {
+            if (isListening) {
+                recognition.stop();
+                return;
+            }
+
+            // Установить язык распознавания
+            // Бурятский язык пока не поддерживается в Web Speech API,
+            // поэтому используем русский для обоих направлений
+            recognition.lang = 'ru-RU';
+
+            try {
+                recognition.start();
+            } catch (e) {
+                voiceStatus.textContent = 'Ошибка запуска: ' + e.message;
+            }
+        });
+
+        recognition.onstart = () => {
+            isListening = true;
+            voiceBtn.classList.add('listening');
+            voiceBtn.textContent = '🔴 Слушаю... (нажмите для остановки)';
+            voiceStatus.textContent = 'Говорите...';
+        };
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            sourceText.value = transcript;
+            voiceStatus.textContent = 'Распознано: "' + transcript + '"';
+            translate();
+        };
+
+        recognition.onerror = (event) => {
+            voiceStatus.textContent = 'Ошибка распознавания: ' + event.error;
+            isListening = false;
+            voiceBtn.classList.remove('listening');
+            voiceBtn.textContent = '🎤 Голосовой ввод';
+        };
+
+        recognition.onend = () => {
+            isListening = false;
+            voiceBtn.classList.remove('listening');
+            voiceBtn.textContent = '🎤 Голосовой ввод';
+            if (!voiceStatus.textContent.includes('Распознано')) {
+                voiceStatus.textContent = 'Голосовой ввод завершён.';
+            }
+        };
+    }
+
+    // ==================== 5. ОЗВУЧИВАНИЕ (Speech Synthesis) ====================
+    speakBtn.addEventListener('click', () => {
+        const text = targetText.value.trim();
+        if (!text) return;
+
+        if (!window.speechSynthesis) {
+            alert('Синтез речи не поддерживается вашим браузером.');
+            return;
+        }
+
+        speechSynthesis.cancel(); // Остановить предыдущее
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = currentFrom === 'buryat' ? 'ru-RU' : 'ru-RU'; // Бурятский TTS пока недоступен
+        utterance.rate = 0.9;
+        utterance.pitch = 1;
+
+        speechSynthesis.speak(utterance);
+    });
+
+    // Инициализация
+    translate();
+</script>
+</body>
+</html>
